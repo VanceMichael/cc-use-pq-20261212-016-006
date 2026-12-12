@@ -14,6 +14,7 @@ import { affected, pages, replacement } from "./reports/recovery.js";
 import { load, replay, save, seal } from "./reports/receipt.js";
 import { auditSpan, chooseTime, chronology, incidents, tasks } from "./reports/workbench.js";
 import { packageKits, unpackKit } from "./reports/field-kit.js";
+import { reconcile } from "./reports/review.js";
 
 const commands=new Map([
  ["intake",""],["statistics","LIMIT"],["parcel","PARCEL"],["requests","LIMIT"],
@@ -28,6 +29,7 @@ const commands=new Map([
  ["by-device","START END LIMIT"], ["concordance","FIELD CHANNEL SENSOR OTHER START END TOLERANCE"],
  ["compare-periods","OTHER_MANIFEST FIELD CHANNEL START END"],
  ["worklist","CRITERIA"],["overlap","LEFT_CRITERIA RIGHT_CRITERIA"],["kit","ORDERS BYTES OUTPUT"],
+ ["review","PRIOR_MANIFEST START END"],
 ]);
 const help=[...[...commands].map(([label,arguments_])=>"  "+label+" MANIFEST "+arguments_),
   "  status JOURNAL","  transcode JOURNAL VERSION OUTPUT","  compare FIRST SECOND","  unpack-kit FILE DEVICE"].join("\n");
@@ -101,6 +103,10 @@ export async function execute(argv:string[]) {
     const other=await openSurvey(await manifest(rest[0]));
     const [field,channel,from,to]=rest.slice(1).map(integer);
     return comparePeriods(survey,other.survey,{field,channel},from,to);
+  }
+  if (name==="review") {
+    const previous=await openSurvey(await manifest(rest[0]));
+    return reconcile(previous.survey,survey,integer(rest[1]),integer(rest[2]));
   }
   const args=rest.map(integer);
   const [a,b,c,d,e,f]=args;
